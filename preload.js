@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('hub', {
   createSkill: (p, n, c) => ipcRenderer.invoke('hub:createSkill', p, n, c),
   commands: (p) => ipcRenderer.invoke('hub:commands', p),
   globalSkills: () => ipcRenderer.invoke('hub:globalSkills'),
+  pluginSkills: () => ipcRenderer.invoke('hub:pluginSkills'),
   claudeHome: () => ipcRenderer.invoke('hub:claudeHome'),
   getOpenTabs: () => ipcRenderer.invoke('hub:getOpenTabs'),
   saveOpenTabs: (tabs, active) => ipcRenderer.invoke('hub:saveOpenTabs', tabs, active),

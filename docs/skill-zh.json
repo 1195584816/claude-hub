@@ -31,5 +31,21 @@
   "thirdparty-adapter-pattern": "第三方接入模式 · 支付/OCR/实名/短信/地图:端口+适配器+默认关+降级不阻断",
   "uniapp-cross-platform": "uni-app 跨端手册 · App/H5/小程序的能力边界与踩坑(薪果复盘)",
   "win-shell-encoding-gotchas": "Windows 编码坑 · BOM/GBK/中文路径/heredoc/tar/curl 的中文乱码集合",
-  "zhipin-billing-audit": "薪果计费审查 · 动到扣费/充值/余额/提成/分红的代码都该跑一遍"
+  "zhipin-billing-audit": "薪果计费审查 · 动到扣费/充值/余额/提成/分红的代码都该跑一遍",
+
+  "superpowers:brainstorming": "动手前先把需求和设计聊清楚 · 做新功能、改行为之前用",
+  "superpowers:dispatching-parallel-agents": "把互不相干的几件事分给多个子代理同时做",
+  "superpowers:executing-plans": "照着写好的实施计划一步步做,中间有检查点",
+  "superpowers:finishing-a-development-branch": "功能做完、测试都过了,决定怎么合并收尾",
+  "superpowers:receiving-code-review": "收到代码审查意见后,先核实再改,不盲从",
+  "superpowers:requesting-code-review": "做完一块或合并之前,请人审一遍代码",
+  "superpowers:subagent-driven-development": "按计划把独立的任务交给子代理逐个完成",
+  "superpowers:systematic-debugging": "遇到 bug 先找根因再修,不靠瞎猜改代码",
+  "superpowers:test-driven-development": "先写测试再写实现,做功能和修 bug 都适用",
+  "superpowers:using-git-worktrees": "开一个隔离的 git 工作区做新功能,不碰当前目录",
+  "superpowers:using-superpowers": "介绍怎么找、怎么用这些技能(每次会话开头自动用)",
+  "superpowers:verification-before-completion": "说「做完了」之前先跑验证,拿证据说话",
+  "superpowers:writing-plans": "需求定了以后,先写一份分步骤的实施计划",
+  "superpowers:writing-skills": "自己写新技能、改技能,以及检验技能好不好用",
+  "frontend-design:frontend-design": "做界面时的设计指导 · 让页面不像模板货"
 }

@@ -501,8 +501,6 @@ body.zen .edge { display:block; }
 .diffview .h { color:var(--tx3); display:block; }
 .mdedit { width:100%; height:100%; min-height:420px; background:var(--bg1); border:1px solid var(--line); border-radius:10px; color:var(--tx); padding:12px 14px; font-family:'Cascadia Mono',Consolas,monospace; font-size:12.5px; line-height:1.7; outline:none; resize:none; }
 .mdedit:focus { border-color:color-mix(in srgb, var(--acc) 50%, transparent); }
-.splitwrap { display:flex; gap:6px; height:100%; }
-.splitwrap > .tpane { position:relative !important; flex:1; display:block !important; }
 .trend { display:flex; align-items:flex-end; gap:3px; height:70px; margin:6px 2px 10px; }
 .trend i { flex:1; background:color-mix(in srgb, var(--acc) 55%, transparent); border-radius:3px 3px 0 0; min-height:2px; }
 .trend i:hover { background:var(--acc); }
@@ -811,6 +809,181 @@ body[data-theme="azure"] .brandmark, body[data-theme="daylight"] .brandmark { ba
 /* ---- 9. 焦点环(2px 主色,偏移 3px) ---- */
 :focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
 .btn { transition:background .14s, color .14s; }
+
+/* ========================================================================
+   A「稳态工作台」改版 · 2026-11-25(三月选 A,设计稿在桌面 claude-hub界面改版\)
+   做法和上面 v5 一样:整段放最后靠层叠覆盖,要回滚整段删掉即可。
+   ① daylight → A 浅色,graphite → A 暗色;其余 7 套主题保留配色,只跟排版走
+   ② 会话从「一条一张卡」改成整块列表,一行约 50px
+   ③ 顶栏只常显:最新完成、额度、搜索、铃铛、帮助、设置、⋯;花费在额度下拉里,上下文进终端
+   ④ 终端视图:左栏收成 56px 图标条、右栏资料可收成 44px、标签行和工具行并成同一块深色顶
+   ======================================================================== */
+body[data-theme="daylight"] {
+  --bg0:#F1F5F5; --bg1:#F4F7F7; --panel:#FFFFFF; --card:#FFFFFF; --card2:#EEF3F3;
+  --line:#D7E1E2; --line2:#C3D0D2;
+  --tx:#14232B; --tx2:#52636B; --tx3:#7A8B92;
+  --em:#176B55; --em2:#1E7F65; --acc:#176B55; --acc-ink:#FFFFFF; --acc-hov:#1E7F65;
+  --sel:#EAF5F0; --ring:#176B55;
+  --gold:#8A6620; --blue:#2477C7; --red:#C64242; --purple:#6B5A8A;
+  --topbar:#FFFFFF; --float:#FFFFFF; --ghost:#EEF3F3; --overlay:rgba(20,35,43,.30); --inset:rgba(255,255,255,0);
+  background:var(--bg1);
+}
+body[data-theme="graphite"] {
+  --bg0:#162123; --bg1:#11191B; --panel:#1B2729; --card:#1B2729; --card2:#223033;
+  --line:#344446; --line2:#435557;
+  --tx:#EBF4F2; --tx2:#ADBEBA; --tx3:#80938F;
+  --em:#55C7A1; --em2:#6FD6B2; --acc:#55C7A1; --acc-ink:#0D201A; --acc-hov:#6FD6B2;
+  --sel:#1F3A33; --ring:#55C7A1;
+  --gold:#F3A64F; --blue:#75B8FF; --red:#F07979; --purple:#B59AF1;
+  --topbar:#1B2729; --float:#223033; --ghost:#223033; --overlay:rgba(5,10,12,.60); --inset:rgba(255,255,255,0);
+  background:var(--bg1);
+}
+
+/* ---- 通用:按钮不许折行;主按钮(新会话)固定最小宽度 ---- */
+.btn { white-space:nowrap; flex-shrink:0; }
+.hero .acts > .btn:first-child { min-width:108px; justify-content:center; height:34px; font-size:13px; }
+.hero .acts > .btn.ghost { height:34px; font-size:12.5px; background:var(--card); }
+
+/* ---- 顶栏 ---- */
+.usagepill { display:none !important; }          /* 今日花费:点额度打开的下拉里有 */
+.tbtn.amore { display:none; }                     /* 主题 / 手册 / 提示词 / 手机:收进「⋯」 */
+.feedstrip { flex:1 1 auto; max-width:420px; background:transparent; border-color:transparent; }
+.topspc { flex:1 1 0; min-width:0; }
+.feedstrip:hover { background:var(--ghost); }
+.topbar .tbtn { width:32px; height:32px; }
+
+/* ---- 分节标签:只写中文,不再全大写加宽字距 ---- */
+.sectlabel { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:700; color:var(--tx2); }
+.sechint { font-size:11px; }
+
+/* ---- 左栏 ---- */
+.proj .num { opacity:.55; font-weight:500; }
+.proj .meta { flex-wrap:nowrap; white-space:nowrap; overflow:hidden; }
+.proj .meta > span { flex-shrink:0; }
+.proj .meta .runbadge { margin-left:auto; }
+
+/* ---- 项目卡:紧凑标题栏 ---- */
+.hero { padding:16px 20px; margin-bottom:16px; background:var(--card); }
+.hero .htile { display:none; }
+.hero h1 { font-size:20px; letter-spacing:0; }
+.hero .chips { margin-top:8px; }
+
+/* ---- 会话:整块列表,一行一条 ---- */
+#sessList { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+#sessList:empty, #sessList > .empty:only-child { background:transparent; border-color:transparent; }
+#sessList .sess { margin:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent;
+  padding:8px 14px; min-height:50px; gap:12px; box-shadow:none; transform:none; }
+#sessList .sess:last-child { border-bottom:0; }
+#sessList .sess:hover { background:var(--ghost); transform:none; box-shadow:none; border-color:var(--line); }
+#sessList .sess.sel { background:var(--sel); border-left:3px solid var(--acc); padding-left:11px; }
+#sessList .sess.sel.unread { border-left-color:var(--red); }
+.sdot2 { width:7px; height:7px; border-radius:99px; background:var(--line2); flex-shrink:0; }
+.sdot2.run { background:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
+.sdot2.un { background:var(--red); }
+#sessList .sess .t { font-size:13.5px; font-weight:600; color:var(--tx); -webkit-line-clamp:1; line-height:1.5; }
+#sessList .sess .m { margin-top:1px; gap:6px; font-size:11px; }
+.tpfx { font-size:11px; font-weight:500; color:var(--tx2); background:var(--card2); border:1px solid var(--line); border-radius:4px; padding:0 5px; margin-right:6px; vertical-align:1px; }
+.untag { font-size:11px; font-weight:600; color:var(--red); margin-left:8px; }
+#sessList .runtag { margin-left:8px; }
+.sess .sw { width:72px; text-align:right; font-size:12px; color:var(--tx3); white-space:nowrap; flex-shrink:0; }
+.sess .sk { width:84px; text-align:right; font-size:12px; color:var(--tx3); white-space:nowrap; flex-shrink:0; }
+.sess .sk .toktag { color:var(--tx2); }
+#sessList .btn.soft { background:var(--card); color:var(--tx); border:1px solid var(--line); }
+#sessList .btn.soft:hover { border-color:var(--acc); color:var(--acc); }
+
+/* ---- 右栏:标题行 + 可收成 44px 图标条 ---- */
+.rhead { display:flex; align-items:center; padding:2px 2px 10px 4px; }
+.rhead b { font-size:15px; }
+.rhead .tbtn { margin-left:auto; }
+.rrail { display:none; flex-direction:column; align-items:center; gap:6px; padding-top:4px; }
+.rri { width:36px; min-height:42px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:8px; color:var(--tx2); font-size:10px; cursor:pointer; }
+.rri:hover { background:var(--ghost); color:var(--tx); }
+.rri.rrx .ic { transform:rotate(90deg); }
+.rhead .tbtn .ic { transform:rotate(-90deg); }
+#projRail .rx .ic { transform:rotate(-90deg); }
+body.rmin:not(.zen) #colMem { width:48px; padding:10px 5px; overflow:hidden; }
+body.rmin:not(.zen) #colMem > :not(.rrail) { display:none; }
+body.rmin:not(.zen) #colMem > .rrail { display:flex; }
+.grp summary { font-size:13px; }
+.grp.mem summary, .grp.doc summary, .grp.skill summary, .grp.cmd summary { color:var(--tx); }
+.mem-item.two .n2.fn { font-family:Consolas,'Cascadia Code',monospace; font-size:10.5px; color:var(--tx3); }
+.mem-item.two .n1 { color:var(--tx); }
+
+/* ---- 终端视图:左 56px 图标条 + 中间终端 + 右栏资料 ---- */
+#termWrap { left:56px; right:330px; border-left:none; }
+body.rmin #termWrap { right:48px; }
+body.railx #termWrap { left:262px; }
+body.zen #termWrap { left:0; right:0; }
+#projRail { display:none; position:fixed; top:46px; left:0; bottom:0; width:56px; z-index:21; background:var(--bg0);
+  border-right:1px solid var(--line); flex-direction:column; align-items:center; gap:7px; padding-top:10px; overflow-y:auto; }
+body:has(#termWrap.on):not(.railx):not(.zen) #projRail { display:flex; }
+#projRail .ri { width:36px; height:36px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
+  color:var(--tx2); background:var(--card); border:1px solid var(--line); position:relative; cursor:pointer; user-select:none; }
+#projRail .ri:hover { color:var(--tx); border-color:var(--line2); }
+#projRail .ri.on { background:var(--sel); color:var(--acc); border-color:var(--acc); }
+#projRail .rd { position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:99px; border:2px solid var(--bg0); }
+#projRail .rd.run { background:var(--acc); }
+#projRail .rd.un { background:var(--red); }
+#projRail .rx { margin-top:auto; margin-bottom:12px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; color:var(--tx3); border-radius:7px; cursor:pointer; flex-shrink:0; }
+#projRail .rx:hover { background:var(--ghost); color:var(--tx); }
+
+/* 终端顶部:标签一行 + 工具一行,永远深色,和终端连成一块 */
+.termbar { flex-direction:column; align-items:stretch; gap:0; padding:0; background:#1C2529; border-bottom:1px solid #2E3B40; }
+.tbrow1 { display:flex; align-items:stretch; gap:2px; height:40px; padding:0 8px 0 6px; border-bottom:1px solid #2E3B40; }
+.tbrow2 { display:flex; align-items:center; gap:4px; height:38px; padding:0 10px 0 6px; }
+.tbsp { flex:1; }
+.termbar .btn.ghost { background:transparent; border:1px solid transparent; color:#B7C5C8; font-weight:500; }
+.termbar .btn.ghost:hover { background:rgba(255,255,255,.07); color:#EEF4F5; }
+.termbar .tbrow1 > .btn { align-self:center; }
+.termbar .skillbtn { border-color:#4A5C61; color:#E6EEF0; font-weight:600; }
+.termbar .zenbtn.on { color:#7FD1AE; background:rgba(127,209,174,.12); }
+.termtabs { align-items:stretch; gap:2px; }
+.ttab { border:none; border-radius:7px 7px 0 0; background:transparent; color:#9FB0B4; padding:0 10px 0 12px; font-size:12.5px; position:relative; }
+.ttab:hover { color:#E2EAEC; background:rgba(255,255,255,.04); }
+.ttab.on { background:#13171c; color:#EEF4F5; font-weight:600; border:none; }
+.ttab.on::after { content:''; position:absolute; left:0; right:0; bottom:0; height:2px; background:#55C7A1; }
+.ttab .tcc { color:#7D8F94; }
+.tgrp { color:#7D8F94; }
+.tgrp:not(:first-child) { border-left-color:#2E3B40; }
+.termbar .ctxpill { display:none; background:transparent; border:none; color:#B7C5C8; padding:0 4px; }
+.termbar .ctxpill.on { display:flex; }
+.termbar .ctxpill .ctxbar { width:90px; background:#33444A; }
+.termbar .ctxpill.warn { color:#F3A64F; } .termbar .ctxpill.warn .ctxbar>i { background:#F3A64F; }
+.termbar .ctxpill.hot { color:#F07979; } .termbar .ctxpill.hot .ctxbar>i { background:#F07979; }
+.termbar .ctxpill.nothr { border:1px dashed #5A6D72; border-radius:99px; padding:1px 8px; }
+.termbar .ctxpill.unk { color:#8A9BA0; }
+.termbar .tfont { color:#8A9BA0; margin-left:10px; }
+.termbar .tfbtn { background:transparent; border-color:#3D4D52; color:#B7C5C8; }
+.termbar .tfbtn:hover { color:#EEF4F5; border-color:#5A6D72; }
+
+/* ---- 技能与命令浮层 ---- */
+.skbox { position:fixed; inset:0; z-index:62; background:var(--overlay); display:none; justify-content:center; align-items:flex-start; padding-top:11vh; }
+.skbox.open { display:flex; }
+.skpanel { width:min(580px, 92vw); max-height:72vh; display:flex; flex-direction:column; background:var(--float); color:var(--tx);
+  border:1px solid var(--line2); border-radius:12px; box-shadow:0 16px 48px rgba(0,0,0,.35); overflow:hidden; }
+.skh { display:flex; align-items:center; padding:14px 16px 10px; }
+.skh b { font-size:15px; }
+.skh span { margin-left:auto; font-size:11.5px; color:var(--tx3); }
+.sks { margin:0 14px 6px; display:flex; align-items:center; gap:8px; border:1.5px solid var(--acc); border-radius:9px; padding:0 12px; height:40px; background:var(--card); }
+.sks input, .sks input:focus { flex:1; border:none !important; outline:none; background:transparent !important; color:var(--tx); font-size:13.5px; padding:0; border-radius:0; box-shadow:none; }
+.sks input::placeholder { color:var(--tx3); }
+#skCnt { font-size:11.5px; color:var(--tx3); white-space:nowrap; }
+.skl { flex:1; min-height:0; overflow-y:auto; padding:2px 0 8px; }
+.skh, .sks, .skf { flex-shrink:0; }
+.skg { font-size:11px; font-weight:700; color:var(--tx3); padding:10px 16px 3px; }
+.ski { display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; position:relative; }
+.ski.on { background:var(--sel); }
+.ski.on::before { content:''; position:absolute; left:0; top:6px; bottom:6px; width:3px; border-radius:2px; background:var(--acc); }
+.skt { min-width:0; flex:1; }
+.skn { font:600 13.5px Consolas,'Cascadia Code',monospace; color:var(--tx); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.skd { font-size:12px; color:var(--tx2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:1px; }
+.sksrc { font-size:10.5px; color:var(--tx3); border:1px solid var(--line); border-radius:5px; padding:0 6px; white-space:nowrap; flex-shrink:0; }
+.skempty { padding:28px 16px; text-align:center; color:var(--tx3); font-size:12.5px; }
+.skf { border-top:1px solid var(--line); padding:10px 16px; font-size:12px; color:var(--tx2); display:flex; align-items:center; gap:8px; }
+.skf b { color:var(--tx); }
+.skf .btn { margin-left:auto; }
+.skk { margin-left:auto; color:var(--tx3); }
+.skf kbd, .skk kbd { font:11px Consolas,monospace; border:1px solid var(--line); border-radius:4px; padding:0 5px; color:var(--tx2); }
 </style>
 </head>
 <body>
@@ -819,20 +992,21 @@ body[data-theme="azure"] .brandmark, body[data-theme="daylight"] .brandmark { ba
   <div class="feedstrip" id="feedstrip" onclick="stripClick()" title="点击定位到最新完成的会话">
     <div class="fs-dot"></div><div class="fs-text" id="feedlatest">暂无完成记录</div>
   </div>
+  <div class="topspc"></div>
   <div class="quotapill" id="quotapill" onclick="toggleUsage()" title="官方订阅额度(claude /usage)">额度 <span id="qtxt">--</span><span class="qbar"><i id="qbar"></i></span></div>
   <div class="usagepill" id="usagepill" onclick="toggleUsage()" title="Token 用量(本机记账,与官方计费同源口径)">🔥 统计中…</div>
-  <div class="ctxpill" id="ctxpill">上下文 <span id="ctxtxt">--</span><span class="ctxbar"><i id="ctxbar"></i></span></div>
   <div class="agentpill" id="agentpill" style="display:none" title="小九/自动化本机控制 API">小九 API…</div>
   <div class="updpill" id="appupd" style="display:none" onclick="appUpdClick()" title="本客户端有新版本"></div>
   <div class="updpill" id="updpill" style="display:none" onclick="runClaudeUpdate()" title="点击自动更新 Claude Code"></div>
-  <div class="tbtn" onclick="openPhone()" title="手机控制台" id="phonebtn"></div>
+  <div class="tbtn amore" onclick="openPhone()" title="手机控制台" id="phonebtn"></div>
   <div class="tbtn" onclick="openSearch()" title="全局搜索会话内容(Ctrl+F)" id="srchbtn"></div>
-  <div class="tbtn" onclick="openPrompts()" title="提示词库" id="pmtbtn"></div>
-  <div class="tbtn" onclick="openDoc()" title="进阶玩法手册 · Claude 全部扩展机制" id="docbtn"></div>
+  <div class="tbtn amore" onclick="openPrompts()" title="提示词库" id="pmtbtn"></div>
+  <div class="tbtn amore" onclick="openDoc()" title="进阶玩法手册" id="docbtn"></div>
   <div class="tbtn" onclick="openGuide()" title="使用说明" id="helpbtn"></div>
-  <div class="tbtn" onclick="toggleThemes()" title="主题" id="themebtn"></div>
+  <div class="tbtn amore" onclick="toggleThemes()" title="主题" id="themebtn"></div>
   <div class="tbtn" onclick="toggleDrop()" title="完成通知" id="bellbtn"><span class="cnt" id="bellcnt" style="display:none"></span></div>
-  <div class="tbtn" onclick="openSettings()" title="通知设置" id="gearbtn"></div>
+  <div class="tbtn" onclick="openSettings()" title="设置" id="gearbtn"></div>
+  <div class="tbtn" onclick="moreMenu(event)" title="更多:主题 / 进阶手册 / 提示词库 / 手机控制台" id="morebtn"></div>
   <div class="acctpill" id="acctpill" onclick="openAuth()" title="点击登录 / 注册(不登录功能也完全一样)"><span>未登录</span></div>
   <div class="winbtns">
     <div class="winbtn" onclick="hub.winCtl('min')" title="最小化" id="wmin"></div>
@@ -934,6 +1108,15 @@ body[data-theme="azure"] .brandmark, body[data-theme="daylight"] .brandmark { ba
 </div>
 <div class="edge l" id="edgeL"></div>
 <div class="edge r" id="edgeR"></div>
+<div id="projRail"></div>
+<div class="skbox" id="skillbox" onmousedown="if(event.target===this)closeSkills()">
+  <div class="skpanel">
+    <div class="skh"><b>技能与命令</b><span>Esc 关闭</span></div>
+    <div class="sks"><input id="skInput" placeholder="搜技能名或用途,比如「视频」「复盘」「debug」" spellcheck="false" autocomplete="off" oninput="skRender()" onkeydown="skKey(event)"><span id="skCnt"></span></div>
+    <div class="skl" id="skList"></div>
+    <div class="skf" id="skFoot"></div>
+  </div>
+</div>
 <div class="main">
   <div class="col" id="colProj" oncontextmenu="colMenu(event)" title="右键:新建 / 导入项目"></div>
   <div class="col" id="colSess"></div>
@@ -942,16 +1125,23 @@ body[data-theme="azure"] .brandmark, body[data-theme="daylight"] .brandmark { ba
 
 <div id="termWrap">
   <div class="termbar">
-    <button class="btn ghost sm" onclick="backToDash()">◧ 返回面板</button>
-    <button class="btn ghost sm zenbtn" id="zenbtn" onclick="toggleZen()" title="专注模式:终端占满,两侧鼠标滑出(Esc 退出)">⛶ 专注</button>
-    <button class="btn ghost sm" id="splitbtn" onclick="cycleSplit()" title="分屏:本项目多个会话并排(1/2/3屏循环)">▥ 分屏</button>
-    <button class="btn ghost sm" onclick="attachImage()" title="贴图:优先读剪贴板截图,读不到就弹框选文件">📎 贴图</button>
+    <div class="tbrow1">
+      <button class="btn ghost sm" onclick="toggleRailX()" title="展开 / 收起左侧完整项目栏">☰</button>
+      <button class="btn ghost sm tbback" onclick="backToDash()" title="回到项目面板(终端不会停)">‹ 面板</button>
+      <div class="termtabs" id="termTabs"></div>
+    </div>
+    <div class="tbrow2">
+      <button class="btn ghost sm zenbtn" id="zenbtn" onclick="toggleZen()" title="专注模式:终端占满,两侧鼠标滑出(Esc 退出)">⛶ 专注</button>
+      <button class="btn ghost sm" onclick="attachImage()" title="贴图:优先读剪贴板截图,读不到就弹框选文件">📎 贴图</button>
     <button class="btn ghost sm" id="hoBtn" onclick="handoffClear()" title="交接并清空:让当前会话把工作写成交接文件 → /clear → 新的上下文先读交接再接着做。会话名字不变,别的会话照样找得到它">🧾 交接并清空</button>
-    <div class="termtabs" id="termTabs"></div>
-    <div class="tfont">
-      <span class="tfbtn" onclick="setTermFont(-1)" title="缩小(Ctrl+-)">A−</span>
-      <span id="tfval">14</span>
-      <span class="tfbtn" onclick="setTermFont(1)" title="放大(Ctrl+=)">A＋</span>
+      <button class="btn ghost sm skillbtn" id="skillbtn" onclick="openSkills()" title="技能与命令:点一个把 /名字 填进当前会话的输入框,不会发送(Ctrl+Shift+K)">/ 技能</button>
+      <span class="tbsp"></span>
+      <div class="ctxpill" id="ctxpill">上下文 <span id="ctxtxt">--</span><span class="ctxbar"><i id="ctxbar"></i></span></div>
+      <div class="tfont">
+        <span class="tfbtn" onclick="setTermFont(-1)" title="缩小(Ctrl+-)">A−</span>
+        <span id="tfval">14</span>
+        <span class="tfbtn" onclick="setTermFont(1)" title="放大(Ctrl+=)">A＋</span>
+      </div>
     </div>
   </div>
   <div id="termHost"></div>
@@ -1098,7 +1288,7 @@ body[data-theme="azure"] .brandmark, body[data-theme="daylight"] .brandmark { ba
 
 <div class="viewer" id="docbox">
   <div class="box" style="width:min(1240px,96vw); height:92vh; max-height:92vh;">
-    <div class="head"><b>进阶玩法手册 · Claude 全部扩展机制</b>
+    <div class="head"><b>进阶玩法手册</b>
       <span class="tbtn" style="width:26px;height:26px;margin-right:6px" title="用浏览器打开(可打印/收藏)" onclick="openDocExternal()">&#8599;</span>
       <span class="close" onclick="closeDoc()"></span></div>
     <iframe id="docframe" style="flex:1;width:100%;border:0;border-radius:0 0 16px 16px;background:var(--panel)" src="about:blank"></iframe>
@@ -1139,7 +1329,9 @@ const I = {
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/>',
   pen: '<path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
   trash: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  slash: '<path d="m15 4-6 16"/>'
 };
 // Claude 官方星芒(claude.ai 的 favicon 同款,取自官方品牌资源)。
 // 它是填充图形,和上面那套 fill:none + stroke 的线性图标不是一路,所以单独放、单独渲染。
@@ -1152,6 +1344,7 @@ document.getElementById('themebtn').innerHTML = ico('droplet');
 document.getElementById('helpbtn').innerHTML = ico('book');
 document.getElementById('docbtn').innerHTML = ico('layers');
 document.getElementById('gearbtn').innerHTML = ico('gear');
+document.getElementById('morebtn').innerHTML = ico('more');
 document.getElementById('wmin').innerHTML = ico('minus');
 document.getElementById('wmax').innerHTML = ico('maxsq');
 document.getElementById('wclose').innerHTML = ico('x');
@@ -1217,11 +1410,11 @@ function mdLite(s) {
 
 // ===== 主题 =====
 const THEMES = [
-  { k:'daylight', name:'日光·浅色(默认)', c:'#f2f0ea' },
+  { k:'daylight', name:'日光·浅色(默认)', c:'#F4F7F7' },
   { k:'emerald',  name:'暗夜翡翠',        c:'#3fd598' },
   { k:'goldnavy', name:'深空蓝金·网格',   c:'#f0c26b' },
   { k:'obsidian', name:'曜石紫',          c:'#b18af8' },
-  { k:'graphite', name:'磨砂石墨',        c:'#caccd4' },
+  { k:'graphite', name:'磨砂石墨·深色',   c:'#55C7A1' },
   { k:'ivory',    name:'象牙白·浅色',     c:'#ffffff' },
   { k:'azure',    name:'海蓝·仅强调色',   c:'#5ba0f4' }
 ];
@@ -1234,6 +1427,114 @@ function renderThemes() {
   const cur = store.get('hub_theme', 'daylight');
   document.getElementById('themedrop').innerHTML = THEMES.map(t =>
     `<div class="titem${t.k === cur ? ' on' : ''}" onclick="setTheme('${t.k}')"><span class="sw" style="background:${t.c}"></span>${t.name}${t.k === cur ? `<span class="ck">${ico('check','sm')}</span>` : ''}</div>`).join('');
+}
+// 顶栏「⋯」:不常用的入口收在这里(A 改版,2026-11-25),原来的按钮还在 DOM 里只是藏起来,函数一个没改
+function moreMenu(ev) {
+  ev.stopPropagation();
+  const r = document.getElementById('morebtn').getBoundingClientRect();
+  showCtx(Math.max(8, r.right - 190), r.bottom + 6, [
+    { act: 'theme', icon: 'droplet', label: '换主题', run: () => toggleThemes() },
+    { act: 'doc', icon: 'layers', label: '进阶玩法手册', run: () => openDoc() },
+    { act: 'pmt', icon: 'book', label: '提示词库', run: () => openPrompts() },
+    { act: 'phone', icon: 'maxsq', label: '手机控制台', run: () => openPhone() }
+  ]);
+}
+// <skill-filter>
+// 技能菜单的数据整理(纯函数,test/redesign-a.test.js 截出来跑)。
+// 没输字:分组显示,「最近用过」排最前,后面各组不再重复它们;输了字:一个平铺列表,名字以它开头的排前面。
+const SK_GROUPS = ['最近用过', '插件', '全局技能', '斜杠命令', '本项目技能'];
+function skFilter(items, q, recent) {
+  q = String(q || '').trim().toLowerCase();
+  if (q) {
+    const hit = items.filter(x => (x.name + ' ' + (x.desc || '') + ' ' + (x.src || '')).toLowerCase().includes(q));
+    const head = x => (x.name.toLowerCase().startsWith(q) || x.name.toLowerCase().includes(':' + q)) ? 0 : 1;
+    return hit.map((x, i) => [x, i]).sort((a, b) => head(a[0]) - head(b[0]) || a[1] - b[1]).map(a => Object.assign({}, a[0], { grp: '' }));
+  }
+  const rec = (recent || []).map(n => items.find(x => x.name === n)).filter(Boolean);
+  const recSet = new Set(rec.map(x => x.name));
+  const out = rec.map(x => Object.assign({}, x, { grp: '最近用过' }));
+  for (const g of SK_GROUPS.slice(1)) items.filter(x => x.grp === g && !recSet.has(x.name)).forEach(x => out.push(x));
+  return out;
+}
+function skRemember(recent, name, max) {
+  return [name].concat((recent || []).filter(n => n !== name)).slice(0, max || 6);
+}
+// </skill-filter>
+let skAll = [], skShown = [], skSel = 0, skTarget = null;
+function skTargetTab() {
+  if (document.getElementById('termWrap').classList.contains('on')) return termTabs.find(x => x.id === activeTerm) || null;
+  const mine = termTabs.filter(x => x.projPath === curPath);
+  return mine.length ? mine[mine.length - 1] : null;
+}
+async function openSkills() {
+  const box = document.getElementById('skillbox');
+  skTarget = skTargetTab();
+  const projPath = (skTarget && skTarget.projPath) || curPath || '';
+  const inp = document.getElementById('skInput');
+  inp.value = ''; skSel = 0; skAll = []; skShown = [];
+  box.classList.add('open');
+  setTimeout(() => inp.focus(), 20);
+  document.getElementById('skList').innerHTML = '<div class="skempty">读取中…</div>';
+  const none = { global: [], project: [] };
+  const [pl, gs, cm, pd] = await Promise.all([
+    hub.pluginSkills ? hub.pluginSkills().catch(() => []) : Promise.resolve([]),
+    hub.globalSkills().catch(() => []),
+    hub.commands(projPath).catch(() => none),
+    projPath ? hub.projdocs(projPath).catch(() => ({ skillInfo: [] })) : Promise.resolve({ skillInfo: [] })
+  ]);
+  skAll = [].concat(
+    (pl || []).filter(x => !x.off).map(x => ({ name: x.name, desc: x.desc, src: x.plugin, grp: '插件' })),
+    (gs || []).filter(x => !x.off).map(x => ({ name: x.name, desc: x.desc, src: '全局技能', grp: '全局技能' })),
+    ((cm && cm.global) || []).map(x => ({ name: x.name, desc: x.desc, src: '命令', grp: '斜杠命令' })),
+    ((cm && cm.project) || []).map(x => ({ name: x.name, desc: x.desc, src: '本项目命令', grp: '斜杠命令' })),
+    ((pd && pd.skillInfo) || []).map(x => ({ name: x.name, desc: x.desc, src: '本项目', grp: '本项目技能' })));
+  skRender();
+}
+function closeSkills() {
+  document.getElementById('skillbox').classList.remove('open');
+  const t = skTarget || skTargetTab();
+  if (t) setTimeout(() => { try { t.term.focus(); } catch {} }, 20);
+}
+function skRender() {
+  const q = document.getElementById('skInput').value;
+  skShown = skFilter(skAll, q, store.get('hub_skill_recent', []));
+  if (skSel >= skShown.length) skSel = Math.max(0, skShown.length - 1);
+  document.getElementById('skCnt').textContent = q.trim() ? skShown.length + ' 个结果' : '共 ' + skAll.length + ' 个';
+  let lastG = null;
+  document.getElementById('skList').innerHTML = skShown.length ? skShown.map((x, i) => {
+    const h = x.grp && x.grp !== lastG ? `<div class="skg">${esc(x.grp)}</div>` : '';
+    lastG = x.grp;
+    return h + `<div class="ski${i === skSel ? ' on' : ''}" data-i="${i}" onmousemove="skHover(${i})" onclick="skPick(${i})">
+      <div class="skt"><div class="skn">/${esc(x.name)}</div><div class="skd">${esc(x.desc || '(没写说明)')}</div></div><span class="sksrc">${esc(x.src || '')}</span></div>`;
+  }).join('') : '<div class="skempty">没找到。换个词试试,或者直接在输入框里打 / 看全部</div>';
+  const t = skTarget;
+  document.getElementById('skFoot').innerHTML = t
+    ? `将填入 <b>${esc(t.title)}</b> 的输入框 · 不会发送<span class="skk"><kbd>↑↓</kbd> 选择 <kbd>Enter</kbd> 填入</span>`
+    : `现在没有打开的会话,先开一个再用<button class="btn sm" onclick="closeSkills();openCliCur()">${ico('plus','sm')}新会话</button>`;
+}
+function skHover(i) { if (i === skSel) return; skSel = i; document.querySelectorAll('#skList .ski').forEach(e => e.classList.toggle('on', +e.dataset.i === i)); }
+function skKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSkills(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!skShown.length) return;
+    skSel = (skSel + (e.key === 'ArrowDown' ? 1 : -1) + skShown.length) % skShown.length;
+    skRender();
+    const on = document.querySelector('#skList .ski.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (e.key === 'Enter') { e.preventDefault(); skPick(skSel); }
+}
+function skPick(i) {
+  const x = skShown[i];
+  if (!x) return;
+  const t = skTarget && termTabs.find(y => y.id === skTarget.id);
+  if (!t) { hubToast('现在没有打开的会话,先开一个再用'); return; }
+  if (activeTerm !== t.id || !document.getElementById('termWrap').classList.contains('on')) activateTerm(t.id);
+  hub.termInput(t.id, '/' + x.name + ' ');      // 只填不发:不带回车,让人在后面补一句要做什么
+  store.set('hub_skill_recent', skRemember(store.get('hub_skill_recent', []), x.name));
+  closeSkills();
+  hubToast('已填入 /' + x.name + ' ,在后面补一句要做什么再回车');
 }
 function toggleThemes() { closeDrop(); document.getElementById('themedrop').classList.toggle('open'); }
 
@@ -2018,7 +2319,37 @@ function renderActive() {
   el.innerHTML = ltabsHtml() + restTip +
     (rows || (restoring ? '' : `<div class="empty" style="padding:40px 0;">${ico('terminal')}<div style="font-size:12px;">还没有进行中的会话</div></div>`));
 }
+// <proj-rail>
+// 终端视图里左栏收成 56px 图标条(A 改版,2026-11-25):只列开着终端的、有未读的、当前这个项目;
+// 底部按钮展开回完整项目栏(记在 hub_railx)。完整项目栏还在 DOM 里,被终端盖着,不重建。
+let railX = store.get('hub_railx', false);
+function railProjects(list, tabs, unreadCnt, cur) {
+  return list.filter(p => p.path === cur || tabs.some(t => t.projPath === p.path) || unreadCnt(p) > 0);
+}
+function railLetter(name) {
+  const c = String(name || '?').trim().charAt(0) || '?';
+  return /[a-z]/.test(c) ? c.toUpperCase() : c;
+}
+// </proj-rail>
+function renderRail() {
+  const el = document.getElementById('projRail');
+  if (!el) return;
+  document.body.classList.toggle('railx', !!railX);
+  const tabs = (typeof termTabs !== 'undefined') ? termTabs : [];
+  const cur = (typeof termProj !== 'undefined' && termProj) || curPath;
+  const list = railProjects(orderedProjects(), tabs, p => unreadOf(p).cnt, cur);
+  el.innerHTML = list.map(p => {
+    const n = tabs.filter(t => t.projPath === p.path).length, u = unreadOf(p).cnt;
+    return `<div class="ri${p.path === cur ? ' on' : ''}" data-path="${escAttr(p.path)}" onclick="railGo(this.dataset.path)" title="${escAttr(p.short)}${n ? ' · ' + n + ' 个终端' : ''}${u ? ' · ' + u + ' 条未读' : ''}">${esc(railLetter(p.short))}${u ? '<i class="rd un"></i>' : n ? '<i class="rd run"></i>' : ''}</div>`;
+  }).join('') + `<div class="rx" onclick="toggleRailX()" title="展开完整项目栏">${ico('chev')}</div>`;
+}
+function railGo(path) {
+  if (termTabs.some(t => t.projPath === path)) { gotoTerm(path); return; }
+  showDash(); selProj(path);
+}
+function toggleRailX() { railX = !railX; store.set('hub_railx', railX); renderRail(); }
 function renderProjects() {
+  renderRail();
   if (leftTab === 'act') { renderActive(); return; }
   const list = orderedProjects();
   order = list.map(p => p.path); store.set('hub_order', order);
@@ -2045,7 +2376,7 @@ function renderProjects() {
     bucket.items.push(p);
   }
   el.innerHTML = ltabsHtml() + filterBox('projFilter', projFilter, '筛项目 / 改过名的会话…') +
-    `<div class="secrow"><span class="sectlabel">项目 Projects</span><span class="sechint">拖动排序 · 右键分组</span></div>` +
+    `<div class="secrow"><span class="sectlabel">项目</span><span class="sechint">拖动排序 · 右键分组</span></div>` +
     groups.map(g => {
       const closed = grpIsClosed(g.name, g.items.some(p => p.path === curPath));
       const un = g.items.reduce((n, p) => n + unreadOf(p).cnt, 0);
@@ -2174,8 +2505,10 @@ function applySessFilter() {
 }
 
 // ===== 会话 =====
+let sessPath = null;   // 中栏会话列表当前是哪个项目的(见 backToDash)
 async function selProj(path, focusSid) {
   curPath = path;
+  sessPath = path;
   refreshCtx();   // 切项目立刻换读数
   const p = projects.find(x => x.path === path);
   if (!p) return;
@@ -2196,11 +2529,11 @@ async function selProj(path, focusSid) {
   else showDash();
   renderProjects();
   renderRight();
-  document.getElementById('colSess').innerHTML = heroHtml(p) + `<div class="secrow"><span class="sectlabel">会话 Sessions</span></div><div id="sessList" style="color:var(--tx3);font-size:12px;">加载中…</div>`;
+  document.getElementById('colSess').innerHTML = heroHtml(p) + `<div class="secrow"><span class="sectlabel">会话</span></div><div id="sessList" style="color:var(--tx3);font-size:12px;">加载中…</div>`;
   curSess = await hub.sessions(p.sessSlug, p.mainSession, p.path);
   sessFilter = '';     // 换项目就清掉筛选,否则新项目一进来像是空的
   document.getElementById('colSess').innerHTML = heroHtml(p) +
-    `<div class="secrow"><span class="sectlabel">会话 Sessions</span><span class="sechint">${curSess.length} 个</span></div>` +
+    `<div class="secrow"><span class="sectlabel">会话</span><span class="sechint">${curSess.length} 个</span></div>` +
     filterBox('sessFilter', '', '筛会话…(标题 / sid)') +
     `<div id="sessList"></div>` +
     `<div id="sessFilterEmpty" class="empty" style="display:none;padding:26px 0;"><div style="font-size:12px;">没有标题或 sid 匹配的会话<br><span style="color:var(--tx3)">想按聊天内容找就按 Ctrl+F 全局搜</span></div></div>`;
@@ -2261,8 +2594,19 @@ function heroHtml(p) {
     ${(hl || pf) ? `<details><summary>亮点与坑 ▾</summary>${hl ? `<ul class="hl">${hl}</ul>` : ''}${pf ? `<ul class="pf">${pf}</ul>` : ''}</details>` : ''}
   </div>`;
 }
+// <sess-title-parts>
+// 会话标题常是一大段首句,「先读交接文件 F:\…\交接_xx.md ,读完…」这种一屏好几条长得一样。
+// 展示时拆成灰色前缀「交接文件」+ 文件名(真正有区别的部分);存着的标题不改,完整原文放悬停提示。
+function sessTitleParts(t) {
+  const raw = String(t || '');
+  const m = raw.match(/^\s*先?读(?:一下)?交接(?:文件)?\s*[:：]?\s*["「]?([^\s"」,，]+?\.md)(?=$|[\s"」,，])/);
+  if (m) return { pfx: '交接文件', main: m[1].split(/[\\/]/).pop().replace(/\.md$/, '') };
+  return { pfx: '', main: raw };
+}
+// </sess-title-parts>
 function sessUnread(s) { return !!(unread[s.sid] || Object.values(unread).some(u => u.sid === s.sid)); }
 function renderSessions(focusSid) {
+  if (sessPath && sessPath !== curPath) return;
   const p = projects.find(x => x.path === curPath);
   if (!p) return;
   const el = document.getElementById('sessList');
@@ -2276,14 +2620,16 @@ function renderSessions(focusSid) {
   el.innerHTML = list.length ? list.map(s => {
     const u = sessUnread(s);
     const running = typeof termTabs !== 'undefined' && termTabs.some(t => t.sid === s.sid);
+    const tp = sessTitleParts(s.title);
     return `<div class="sess${s.sid === curSid ? ' sel' : ''}${u ? ' unread' : ''}${running ? ' running' : ''}" id="sess-${s.sid}" onclick="clickSess('${s.sid}')"
       data-q="${escAttr((s.title + ' ' + s.sid).toLowerCase())}">
-      ${u ? '<span class="udot"></span>' : ''}
-      <div class="stile" style="color:${c};background:${c}14;border:1px solid ${c}30">${ico('terminal')}</div>
+      <i class="sdot2 ${running ? 'run' : u ? 'un' : ''}"></i>
       <div class="info">
-        <div class="t">${s.isMain ? `<span class="gostar">${ico('star','sm')}</span>` : ''}${esc(s.title)}</div>
-        <div class="m">${running ? '<span class="runtag"><i></i>进行中</span><span>·</span>' : ''}${ccTag(s)}<span>${rel(s.mtime)}</span><span>·</span><span>${(s.size/1024/1024).toFixed(1)}MB</span>${s.tok ? `<span>·</span><span class="toktag" title="点击看逐轮消耗明细" onclick="showTimeline('${s.sid}', event)">${fmtTok(s.tok)} tok</span>` : ''}<span>·</span><span class="sidcopy" title="点一下复制「会话名 + 完整会话号 + 记录文件路径」,粘给别的会话,它就知道你说的是哪个" onclick="copySid('${s.sid}', event)">${s.sid.slice(0,8)}</span></div>
+        <div class="t" title="${escAttr(s.title)}">${s.isMain ? `<span class="gostar">${ico('star','sm')}</span>` : ''}${tp.pfx ? `<span class="tpfx">${esc(tp.pfx)}</span>` : ''}${esc(tp.main)}${running ? '<span class="runtag"><i></i>运行中</span>' : ''}${u ? '<span class="untag">完成未读</span>' : ''}</div>
+        <div class="m">${ccTag(s)}<span>${(s.size/1024/1024).toFixed(1)}MB</span><span>·</span><span class="sidcopy" title="点一下复制「会话名 + 完整会话号 + 记录文件路径」,粘给别的会话,它就知道你说的是哪个" onclick="copySid('${s.sid}', event)">${s.sid.slice(0,8)}</span></div>
       </div>
+      <span class="sw">${rel(s.mtime)}</span>
+      <span class="sk">${s.tok ? `<span class="toktag" title="点击看逐轮消耗明细" onclick="showTimeline('${s.sid}', event)">${fmtTok(s.tok)} tok</span>` : ''}</span>
       <span class="rn" title="改标题" onclick="event.stopPropagation();renameSess('${s.sid}')">${ico('pen','sm')}</span>
       <span class="del" title="移入回收站" onclick="event.stopPropagation();delSess('${s.sid}')">${ico('trash','sm')}</span>
       <button class="btn soft sm" onclick="event.stopPropagation();enterCli('${s.sid}')">${ico('terminal','sm')}打开</button>
@@ -2538,7 +2884,7 @@ async function exportUsage() {
 }
 // 点空白处收起所有下拉(通知/主题/用量)
 document.addEventListener('click', e => {
-  const keep = e.target.closest && e.target.closest('#drop, #themedrop, #usagedrop, #bellbtn, #themebtn, #usagepill');
+  const keep = e.target.closest && e.target.closest('#drop, #themedrop, #usagedrop, #bellbtn, #themebtn, #usagepill, #quotapill, #morebtn');
   if (!keep) {
     closeDrop();
     document.getElementById('themedrop').classList.remove('open');
@@ -2692,12 +3038,16 @@ function showDash() {
   if (zen) { zen = false; store.set('hub_zen', false); applyZen(); }  // 回面板必须退出专注,否则中栏被隐藏
   renderTermTabs();
   refreshCtx();   // 关掉最后一个终端后别让药丸继续顶着已关标签的读数
+  // 改版后切终端会把 curPath 带到终端那个项目,中栏会话列表还是旧项目的 → 回面板时重载,
+  // 否则「新会话 / 打开 / 删除」会拿 A 项目的会话去 B 项目的目录里操作(验收第 2 轮抓到)。
+  // 先记成「停在面板」:selProj 见到上次停在终端会自己跳回终端。selProj 一进来就把 sessPath 对齐,不会来回调用
+  if (curPath && curPath !== sessPath) { lastView[curPath] = 'dash'; store.set('hub_lastview', lastView); selProj(curPath); }
 }
 function backToDash() {
   const p = termProj;
   if (p) { lastView[p] = 'dash'; store.set('hub_lastview', lastView); }
   showDash();
-  // 关键:把左/中/右三栏切到这个终端自己的项目,否则永远停在启动时选中的那个
+  // 关键:把左/中/右三栏切到这个终端自己的项目,否则永远停在启动时选中的那个。
   if (p && p !== curPath) selProj(p);
 }
 function setTermFont(d) {
@@ -3673,6 +4023,7 @@ async function openTerm(projPath, projShort, sid, title, cmdOverride, skipCheck)
   // Ctrl+V 智能粘贴:图片->存盘填路径;文字->括注粘贴。Ctrl+=/-/0 调字号
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
+    if (e.ctrlKey && e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); e.stopPropagation(); openSkills(); return false; }
     // Ctrl+V:直接自己处理(唯一路径),return false 挡掉 xterm/浏览器的原生粘贴,杜绝双份
     if (e.ctrlKey && !e.shiftKey && (e.key === 'v' || e.key === 'V')) {
       pasteVia = 'Ctrl+V';
@@ -3792,6 +4143,9 @@ function activateTerm(id) {
   if (t.sid) bellPopsDropSid(t.sid);   // 人已经切到这个会话了,它那张「等你拍板 / 跑完了」卡就不用挂着
   activeTerm = id;
   termProj = t.projPath;
+  // 改版后终端视图里右栏常显(以前被终端盖着):终端换了项目,右栏和「当前项目」一起换,
+  // 否则右栏里「新建记忆 / 编辑 CLAUDE.md」会作用到上一个项目。中栏会话列表这时看不见,回面板时按 sessPath 判断要不要重载
+  if (t.projPath !== curPath) { curPath = t.projPath; renderRight(); }
   refreshCtx();   // 切会话立刻换成这个会话的上下文读数,别等 15 秒
   lastView[t.projPath] = 'term';
   store.set('hub_lastview', lastView);
@@ -3831,36 +4185,14 @@ function tickDots() {
   });
 }
 setInterval(tickDots, 1200);
-let splitN = store.get('hub_split', 1);   // 同屏并排几个终端(1/2/3)
-// 分屏按钮是开关(2026-11-21 三月:「这个分屏关了,我都关不掉」—— 以前是 1→2→3→1 循环,2 屏时点一下变 3 屏不是关;
-// 项目里只有一个会话时还显示「3 屏」,画面没变化像坏了):开着点一下就回单屏;关着点一下按这个项目开着的会话数并排,最多 3 个
-function cycleSplit() {
-  if (splitN > 1) {
-    splitN = 1;
-  } else {
-    const n = termTabs.filter(t => t.projPath === termProj).length;
-    if (n < 2) { splitN = 1; store.set('hub_split', 1); applySplit(); hubToast('这个项目只开着一个会话,没什么可并排的'); return; }
-    splitN = Math.min(3, n);
-  }
-  store.set('hub_split', splitN);
-  applySplit();
-  hubToast(splitN === 1 ? '已关掉分屏' : splitN + ' 个会话并排(再点一下关掉)');
-}
+// 分屏已删(2026-11-25 三月:「把那个分屏功能去掉」)。applySplit 这个名字还有好几处在调,留着只做单屏:
+// 清掉以前分屏写在面板上的内联 display,当前这个面板调一次尺寸。
 function applySplit() {
   const host = document.getElementById('termHost');
-  const b = document.getElementById('splitbtn');
-  const sameProj = termTabs.filter(t => t.projPath === termProj);
-  const idx = Math.max(0, sameProj.findIndex(t => t.id === activeTerm));
-  const show = splitN > 1 ? sameProj.slice(idx, idx + splitN) : sameProj.filter(t => t.id === activeTerm);
-  // 按钮写实际并排了几个(设成 3 屏但这个项目只剩 1 个会话时,别还写「3 屏」)
-  if (b) b.textContent = (splitN > 1 && show.length > 1) ? '▥ ' + show.length + ' 屏' : '▥ 分屏';
-  if (host) host.classList.toggle('splitwrap', splitN > 1 && show.length > 1);
-  document.querySelectorAll('.tpane').forEach(p => {
-    const on = show.some(t => 'tp-' + t.id === p.id);
-    p.classList.toggle('on', on);
-    p.style.display = (splitN > 1 && show.length > 1) ? (on ? 'block' : 'none') : '';
-  });
-  setTimeout(() => show.forEach(t => { try { t.fit.fit(); } catch {} }), 60);
+  if (host) host.classList.remove('splitwrap');
+  document.querySelectorAll('.tpane').forEach(p => { p.style.display = ''; });
+  const t = termTabs.find(x => x.id === activeTerm);
+  setTimeout(() => { try { if (t) t.fit.fit(); } catch {} }, 60);
 }
 function gotoTerm(projPath) {
   const tabs = termTabs.filter(t => t.projPath === projPath);
@@ -4167,7 +4499,32 @@ window.addEventListener('resize', () => { const t = termTabs.find(x => x.id === 
 })();
 
 // ===== 右栏:记忆 / 资料 / 技能 =====
+// <mem-titles>
+// 记忆文件名是英文(feedback_xxx.md),小白看不懂。MEMORY.md 索引里每行是「- [中文标题](文件.md) — 说明」,
+// 一行里可以有好几个链接(用 · 隔开)。从这里取中文标题,取不到的就还显示文件名。
+function memTitles(index) {
+  const map = {};
+  const re = /\[([^\]\n]+)\]\(([^)\s]+\.md)\)/g;
+  let m;
+  while ((m = re.exec(String(index || '')))) {
+    const f = m[2].split(/[\\/]/).pop();
+    if (!map[f]) map[f] = m[1].trim();
+  }
+  return map;
+}
+// </mem-titles>
 let grpOpen = store.get('hub_grp', { mem: true, doc: true, skill: true });
+let rMin = store.get('hub_rmin', window.innerWidth < 1500);
+function applyRmin() { document.body.classList.toggle('rmin', !!rMin); }
+function toggleRmin() { rMin = !rMin; store.set('hub_rmin', rMin); applyRmin(); }
+// 收着时点某一类:先展开,再把那一组打开
+function rminOpen(k) {
+  rMin = false; store.set('hub_rmin', false); applyRmin();
+  grpOpen[k] = true; store.set('hub_grp', grpOpen);
+  const g = document.querySelector(`#colMem .grp[data-k="${k}"]`);
+  if (g) { g.open = true; g.scrollIntoView({ block: 'start' }); }
+}
+applyRmin();
 function grpTg(k, el) { grpOpen[k] = el.open; store.set('hub_grp', grpOpen); }
 function applyRFilter() {
   const box = document.getElementById('rsi');
@@ -4195,19 +4552,24 @@ async function renderRight() {
     hub.globalDocs()
   ]);
   const memCnt = m.files.length + (m.index ? 1 : 0);
+  const mt = memTitles(m.index);
   const grp = (k, cls, icn, title, cnt, body) =>
     `<details class="grp ${cls}" data-k="${k}"${grpOpen[k] ? ' open' : ''} ontoggle="grpTg('${k}', this)">
       <summary>${ico(icn)}<span>${title}</span><span class="gcnt">${cnt}</span><span class="chev">${ico('chev')}</span></summary>
       <div class="gbody">${body || '<div style="color:var(--tx3);font-size:11px;padding:5px 9px;">无</div>'}</div>
     </details>`;
   const editBtn = (fn, arg) => `<span class="rn" style="opacity:.55;margin-left:auto" title="编辑" onclick="event.stopPropagation();${fn}('${escJs(arg)}')">${ico('pen','sm')}</span>`;
+  const nDoc = gdocs.length + d.docs.length, nCmd = cmds.global.length + cmds.project.length, nSk = d.skills.length + gskills.length;
+  const rr = (k, icn, nm, n) => `<div class="rri" onclick="rminOpen('${k}')" title="${nm} ${n}">${ico(icn)}<span>${n}</span></div>`;
   el.innerHTML =
+    `<div class="rrail">${rr('mem', 'db', '记忆', memCnt)}${rr('doc', 'book', '规矩与资料', nDoc)}${rr('cmd', 'slash', '斜杠命令', nCmd)}${rr('skill', 'layers', '技能', nSk)}<div class="rri rrx" onclick="toggleRmin()" title="展开项目资料">${ico('chev')}</div></div>` +
+    `<div class="rhead"><b>项目资料</b><span class="tbtn" onclick="toggleRmin()" title="收起侧栏">${ico('chev')}</span></div>` +
     `<div class="rsearch">${ico('search','sm')}<input id="rsi" placeholder="搜记忆 / 资料 / 技能…" oninput="applyRFilter()"></div>` +
-    grp('mem', 'mem', 'db', '记忆 · 跨会话经验库', memCnt,
-      (m.index ? `<div class="mem-item hi" onclick="viewMem('MEMORY.md')">${ico('db')} 记忆索引 MEMORY.md${editBtn('editMem', 'MEMORY.md')}</div>` : '') +
-      m.files.map(f2 => `<div class="mem-item" onclick="viewMem('${escJs(f2)}')">${ico('file')} <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(f2)}</span>${editBtn('editMem', f2)}</div>`).join('') +
+    grp('mem', 'mem', 'db', '记忆', memCnt,
+      (m.index ? `<div class="mem-item two hi" onclick="viewMem('MEMORY.md')">${ico('db')}<div class="tw2"><div class="n1">记忆总览</div><div class="n2 fn">MEMORY.md</div></div>${editBtn('editMem', 'MEMORY.md')}</div>` : '') +
+      m.files.map(f2 => { const tt = mt[f2]; return `<div class="mem-item two" onclick="viewMem('${escJs(f2)}')" title="${escAttr(f2)}">${ico('file')}<div class="tw2"><div class="n1">${esc(tt || f2)}</div>${tt ? `<div class="n2 fn">${esc(f2)}</div>` : ''}</div>${editBtn('editMem', f2)}</div>`; }).join('') +
       `<div class="mem-item" style="color:var(--acc)" onclick="newMem()">${ico('plus')} 新建记忆…</div>`) +
-    grp('doc', 'doc', 'book', '资料 · 规矩与文档', gdocs.length + d.docs.length,
+    grp('doc', 'doc', 'book', '规矩与资料', gdocs.length + d.docs.length,
       `<div class="subhd">全局 · 每个会话都加载</div>` +
       gdocs.map(g => `<div class="mem-item two" onclick="editGlobalDoc('${escJs(g.rel)}')" title="~/.claude/${escAttr(g.rel)}（点击编辑）">
         ${ico('book')}<div class="tw2"><div class="n1">${esc(g.rel)}</div><div class="n2">${esc(g.desc)}</div></div></div>`).join('') +
@@ -4216,13 +4578,13 @@ async function renderRight() {
       `<div class="subhd">只在「${esc(p.short)}」里</div>` +
       d.docs.map(f2 => `<div class="mem-item" onclick="viewDoc('${escJs(f2)}')">${ico(f2.endsWith('.json') ? 'gear' : 'book')} <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(f2)}</span>${f2.endsWith('.md') ? editBtn('editDoc', f2) : ''}</div>`).join('') +
       (d.docs.includes('CLAUDE.md') ? '' : `<div class="mem-item" style="color:var(--acc)" onclick="editDoc('CLAUDE.md')">${ico('plus')} 新建本项目 CLAUDE.md…</div>`)) +
-    grp('cmd', 'cmd', 'terminal', '斜杠命令 · 打 /名字 就调用', cmds.global.length + cmds.project.length,
+    grp('cmd', 'cmd', 'slash', '斜杠命令', cmds.global.length + cmds.project.length,
       (cmds.global.length ? `<div class="subhd">全局 · 所有项目都能用</div>` : '') +
       cmds.global.map(c2 => cmdRow('global', c2)).join('') +
       (cmds.project.length ? `<div class="subhd">只在「${esc(p.short)}」里能用</div>` : '') +
       cmds.project.map(c2 => cmdRow('project', c2)).join('') +
       `<div class="mem-item" style="color:var(--acc)" onclick="newCmd()">${ico('plus')} 新建斜杠命令…</div>`) +
-    grp('skill', 'skill', 'layers', '技能 · 带附件的流程', d.skills.length + gskills.length,
+    grp('skill', 'skill', 'layers', '技能', d.skills.length + gskills.length,
       (gskills.length ? `<div class="subhd">全局 · 所有项目都能用</div>` : '') +
       gskills.map(g => skillRow(g, 'global')).join('') +
       ((d.skillInfo || []).length ? `<div class="subhd">只在「${esc(p.short)}」里能用</div>` : '') +
@@ -4664,7 +5026,8 @@ const GUIDE = [
     { i: 'file',     t: '贴图',        d: '<kbd>Ctrl</kbd>+<kbd>V</kbd> 图片自动存盘填路径,回车即读图' },
     { i: 'folder',   t: '拖文件',      d: '图片 / 文件直接拖进终端,路径自动填' },
     { i: 'maxsq',    t: '字号',        d: '<kbd>Ctrl</kbd>+<kbd>＋</kbd> <kbd>Ctrl</kbd>+<kbd>−</kbd>,<kbd>Ctrl</kbd>+<kbd>0</kbd> 复位' },
-    { i: 'layers',   t: '后台跑',      d: '「◧ 返回面板」不打断终端,点 <b>×</b> 才结束' } ] },
+    { i: 'layers',   t: '后台跑',      d: '「‹ 面板」回到项目面板不打断终端,点 <b>×</b> 才结束' },
+    { i: 'layers',   t: '技能菜单',    d: '工具条「/ 技能」或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>,点一个把 <code>/名字</code> 填进输入框,补一句再回车' } ] },
   { name: '四 · 完成通知', color: '#f87171', items: [
     { i: 'bell',     t: '干完就响',    d: '叮 + 顶栏横幅 + 铃铛红点' },
     { i: 'search',   t: '一键定位',    d: '点顶栏横幅,直达刚完成的那条会话' },
@@ -4714,7 +5077,7 @@ function openGuide() {
       <div class="gd-grid">
         <div class="gd-card" style="cursor:pointer" onclick="closeGuide();openDoc()">
           <div class="gd-ic" style="color:var(--acc);background:color-mix(in srgb, var(--acc) 12%, transparent);border:1px solid color-mix(in srgb, var(--acc) 28%, transparent)">${ico('layers')}</div>
-          <div><div class="gd-t">进阶玩法手册</div><div class="gd-d">Claude 全部扩展机制:规矩 / 技能 / 子代理 / 钩子 / 定时,配例子</div></div>
+          <div><div class="gd-t">进阶玩法手册</div><div class="gd-d">给新手的七页:规矩、技能、权限、上下文快满、玩坏了怎么救、常用命令</div></div>
         </div>
         <div class="gd-card" style="cursor:pointer" onclick="openManual('oss')">
           <div class="gd-ic" style="color:var(--tx2);background:var(--card2);border:1px solid var(--line)">${ico('layers')}</div>
@@ -5139,12 +5502,14 @@ if (hub.onAgentTask) hub.onAgentTask(task => {
       if (document.getElementById('clbox').classList.contains('open')) { dismissClaudeMissing(); return; }
       if (dropEl().classList.contains('open')) { closeDrop(); return; }
       if (document.getElementById('impbox').classList.contains('open')) { closeImport(); return; }
+      if (document.getElementById('skillbox').classList.contains('open')) { closeSkills(); return; }
       if (document.getElementById('docbox').classList.contains('open')) { closeDoc(); return; }
       if (document.getElementById('searchbox').classList.contains('open')) { closeSearch(); return; }
       if (document.getElementById('editbox').classList.contains('open')) { closeEdit(); return; }
       ['gitbox', 'pmtbox', 'mcpbox'].forEach(id => document.getElementById(id).classList.remove('open'));
       if (zen) { toggleZen(); return; }
     }
+    if (e.ctrlKey && e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openSkills(); return; }
     if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); openSearch(); return; }
     if (e.ctrlKey && (e.key === 's' || e.key === 'S') && document.getElementById('editbox').classList.contains('open')) { e.preventDefault(); saveEdit(); return; }
     if (!e.ctrlKey) return;

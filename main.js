@@ -529,6 +529,7 @@ ipcMain.handle('hub:createSkill', (e, p, name, c) => data.createSkill(p, name, c
 // 斜杠命令(全局 ~/.claude/commands · 项目 .claude/commands)
 ipcMain.handle('hub:commands', (e, projPath) => data.getCommands(projPath));
 ipcMain.handle('hub:globalSkills', () => data.getGlobalSkills());
+ipcMain.handle('hub:pluginSkills', () => data.getPluginSkills());
 ipcMain.handle('hub:claudeHome', () => P.CLAUDE_HOME);
 // 开着的会话列表(同步落盘,强杀不丢)
 ipcMain.handle('hub:getOpenTabs', () => data.getOpenTabs());
