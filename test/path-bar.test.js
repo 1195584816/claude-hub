@@ -303,13 +303,13 @@ test('界面:拖完松手(没落回终端)后鼠标一动就收,之后外面拖�
   assert.equal(u.api.pathBarOwnDrop(['C:\\x.txt', FILE]), false);
 });
 
-test('接线:preload 三个口;只有路径链接挂工具条;终端 drop 先问 pathBarOwnDrop;切 / 关标签收工具条', () => {
+test('接线:preload 三个口;路径和网址链接挂工具条;终端 drop 先问 pathBarOwnDrop;切 / 关标签收工具条', () => {
   assert.match(PRELOAD, /showInFolder: \(p\) => ipcRenderer\.invoke\('hub:showInFolder', p\)/);
   assert.match(PRELOAD, /prepDrag: \(p\) => ipcRenderer\.invoke\('hub:prepDrag', p\)/);
   assert.match(PRELOAD, /dragFile: \(p\) => ipcRenderer\.send\('hub:dragFile', p\)/);
   const link = cut(HTML, '// <pure-termlink-logic>', '// </pure-termlink-logic>');
-  assert.match(link, /hover: h\.kind === 'path' \? \(ev, s\) => pathBarShow\(ev, s\) : undefined/);
-  assert.match(link, /leave: h\.kind === 'path' \? \(\) => pathBarHide\(\) : undefined/);
+  assert.match(link, /hover: \(h\.kind === 'path' \|\| h\.kind === 'url'\) \? \(ev, s\) => pathBarShow\(ev, s\) : undefined/);
+  assert.match(link, /leave: \(h\.kind === 'path' \|\| h\.kind === 'url'\) \? \(\) => pathBarHide\(\) : undefined/);
   assert.match(HTML, /if \(pathBarOwnDrop\(paths\)\) return;/);
   assert.match(HTML, /function activateTerm\(id\) \{\r?\n  pathBarHide\(true\);/);
   assert.match(HTML, /function closeTerm\(id, ev\) \{\r?\n  if \(ev\) ev\.stopPropagation\(\);\r?\n  pathBarHide\(true\);/);

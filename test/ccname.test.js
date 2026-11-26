@@ -198,7 +198,7 @@ test('输入框:有字(哪怕光标在开头)、多行草稿、认不出结构�
 });
 
 test('接线:主进程核进程再交界面;界面读画面才打字;不发 Ctrl+U;--name 先问版本;外部终端不加;只认 Claude 标签', () => {
-  assert.match(MAIN, /const cmd = ccname\.withName\(cmdOverride \? cmdOverride : \(sid \? `claude --resume "\$\{sid\}"` : 'claude'\), sid \? data\.loadTitles\(\)\[sid\] : '', ccNameSupported\);/);
+  assert.match(MAIN, /(?:const|let) cmd = ccname\.withName\(cmdOverride \? cmdOverride : \(sid \? `claude --resume "\$\{sid\}"` : 'claude'\), sid \? data\.loadTitles\(\)\[sid\] : '', ccNameSupported\);/);
   assert.match(MAIN, /\/\/ 外部终端\(wt\)不加 --name[^\n]*\r?\n  const cmd = sid \? `claude --resume "\$\{sid\}"` : 'claude';/);
   assert.match(MAIN, /let ccNameSupported = false, ccNameProbe = null;/);
   assert.match(MAIN, /'-ExecutionPolicy', 'Bypass', '-Command', 'claude --help'/, '问版本也要 Bypass,和开终端一致');
@@ -219,7 +219,7 @@ test('接线:主进程核进程再交界面;界面读画面才打字;不发 Ctrl
   const ui = HTML.slice(HTML.indexOf('hub.onCcTryRename('), HTML.indexOf('hub.onCcTryRename(') + 900);
   assert.match(ui, /if \(!t \|\| t\.sid !== it\.sid \|\| !ccInputEmpty\(t\.term\)\) continue;/);
   assert.match(ui, /if \(t\.composing \|\| Date\.now\(\) - \(t\.lastKeyAt \|\| 0\) < 3000\) continue;/, '刚按过键 / 输入法组字中不打');
-  assert.match(ui, /ccSend\(t, '\/rename ' \+ it\.name\);[^\n]*\r?\n\s*if \(hub\.ccTyped\) hub\.ccTyped\(it\.sid, it\.name\);/);
+  assert.match(ui, /ccSend\(t, '\/rename ' \+ it\.name\)[^\n]*;[^\n]*\r?\n\s*if \(hub\.ccTyped\) hub\.ccTyped\(it\.sid, it\.name\);/);
   const sync = HTML.slice(HTML.indexOf('function syncCcName'), HTML.indexOf('async function refreshCcSess'));
   assert.doesNotMatch(sync, /termInput|\\x15/, '会话列表改名也不许直接 Ctrl+U + 打字,走同一道闸');
   assert.match(sync, /hub\.ccWant\(sid, name\)/);

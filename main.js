@@ -14,6 +14,7 @@ const P = require('./lib/paths');
 const discover = require('./lib/discover');
 const agentApi = require('./lib/agent-api');
 const ccname = require('./lib/ccname');
+const rcwatch = require('./lib/rcwatch');
 // Claude Code 的会话号(UUID)。认新标签会话号、/clear 后跟随新会话号时校验用(原来借的是检查点模块里那份,检查点页 11-20 删了)
 const SID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const claudeCli = require('./lib/claude-cli');
@@ -279,6 +280,16 @@ if (process.argv.includes('--pty-test')) {
     // 总控里改过名、Claude Code 那边还叫默认编号的会话:空闲且没人在打字时自动 /rename 过去(见 ccAutoSync)
     probeNameFlag();
     setInterval(ccAutoSync, 20e3);
+    // 设了 autoPruneDays 的项目(每天自动跑的那种)定期清旧会话,见 lib/data.js <prune-sessions>。开着的终端里的会话不碰
+    const prune = () => {
+      try {
+        const keep = new Set([...termMeta.values()].map(x => x.sid).filter(Boolean));
+        for (const t of data.getOpenTabs().tabs) if (t && t.sid) keep.add(t.sid);   // 标签可能还没恢复完
+        for (const p of data.getProjects()) if (p.autoPruneDays) data.pruneSessions(p, keep);
+      } catch {}
+    };
+    setTimeout(prune, 60e3);
+    setInterval(prune, 6 * 3600e3);
     setInterval(ccFollowSids, 5e3);
     // 启动仅限本机的小九/自动化控制 API；失败不影响桌面总控正常使用。
     startAgentControl().catch(error => { agentState.error = String(error && error.message ? error.message : error); });
@@ -414,13 +425,14 @@ async function ccAutoSync() {
 }
 // 本机 Claude Code 认不认 --name(老版本不认,加了会起不来)。启动时问一次 claude --help;问出来之前一律不加
 let ccNameSupported = false, ccNameProbe = null;
+let rcNameSupported = false;   // 本机 Claude Code 的 --remote-control 认不认名字(老版本只当开关,名字会被当成第一句话发给模型)
 function probeNameFlag() {
   // -ExecutionPolicy Bypass 和真正开终端时一样:npm 装的人 PowerShell 里 claude 先解析到 claude.ps1,执行策略是 Restricted 会报错
   ccNameProbe = new Promise(resolve => {
     try {
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', 'claude --help'],
         { windowsHide: true, timeout: 30000, env: claudeCli.withClaudeOnPath(process.env), maxBuffer: 4 * 1024 * 1024 },
-        (err, out) => { ccNameSupported = /(^|\s)--name\b/.test(String(out || '')); resolve(); });
+        (err, out) => { ccNameSupported = /(^|\s)--name\b/.test(String(out || '')); rcNameSupported = /--remote-control \[name\]/.test(String(out || '')); resolve(); });
     } catch { resolve(); }
   });
   return ccNameProbe;
@@ -676,6 +688,32 @@ ipcMain.on('app:downloadUpdate', () => { try { updater && updater.download(); } 
 ipcMain.on('app:installUpdate', () => { try { updater && updater.installNow(); } catch {} });
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:openExternal', (e, url) => { try { shell.openExternal(url); return true; } catch { return false; } });
+// 用谷歌浏览器打开网址(终端网址悬停工具条)。找不到 Chrome 返回 false,界面退回默认浏览器
+function chromePath() {
+  const env = process.env;
+  const c = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean).map(d => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+  return c.find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || '';
+}
+ipcMain.handle('app:openChrome', (e, url) => {
+  if (!/^https?:\/\//i.test(String(url || ''))) return false;
+  const exe = chromePath();
+  if (!exe) return false;
+  try { const c = spawn(exe, [String(url)], { detached: true, stdio: 'ignore' }); c.on('error', () => {}); c.unref(); return true; } catch { return false; }
+});
+// 终端右上角「上次的提问」:读这个会话记录末尾,找最后一条人发的话
+// 「关掉 N 天没动的终端」:每个会话记录最后修改时间
+ipcMain.handle('hub:sessMtimes', (e, list) => {
+  const out = {};
+  for (const x of (Array.isArray(list) ? list : []).slice(0, 200)) {
+    if (!/^[\w-][\w.-]*$/.test(String(x && x.slug || '')) || String(x.slug).includes('..') || !/^[0-9a-f-]{36}$/i.test(String(x && x.sid || ''))) continue;
+    try { out[x.sid] = fs.statSync(path.join(data.CLAUDE_PROJECTS, x.slug, x.sid + '.jsonl')).mtimeMs; } catch {}
+  }
+  return out;
+});
+ipcMain.handle('hub:lastPrompt', (e, sessSlug, sid) => {
+  if (!/^[\w-][\w.-]*$/.test(String(sessSlug || '')) || String(sessSlug).includes('..') || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(sid || ''))) return null;
+  return rcwatch.lastPrompt(path.join(data.CLAUDE_PROJECTS, sessSlug, sid + '.jsonl'));
+});
 
 // —— 账号(登录只为知道谁在用,不卡任何功能;这里出什么错都不许影响别的) ——
 // 请求走 Electron 自带的网络模块(跟着系统代理走);万一包不起来就退回 Node 的 https。
@@ -915,7 +953,11 @@ function spawnTermWith(px, projPath, title, sid, cmdOverride) {
   try {
     const id = 't' + Date.now() + Math.floor(Math.random() * 1e4);
     // 总控里给这个会话起过名的,带上 --name 让 Claude Code 也叫这个名字(别的会话靠它互相找),见 lib/ccname.js
-    const cmd = ccname.withName(cmdOverride ? cmdOverride : (sid ? `claude --resume "${sid}"` : 'claude'), sid ? data.loadTitles()[sid] : '', ccNameSupported);
+    let cmd = ccname.withName(cmdOverride ? cmdOverride : (sid ? `claude --resume "${sid}"` : 'claude'), sid ? data.loadTitles()[sid] : '', ccNameSupported);
+    // 接老会话时把总控里的名字作为远程会话名带上(手机 App 里显示的就是它,优先级最高,见 lib/rcwatch.js)。
+    // 只对自己开了「启动时自动连远程控制」的人加,没开的人不替他打开远程控制;自定义命令(worktree / codex…)不动
+    const rcUser = rcwatch.rcAtStartup(path.join(P.CLAUDE_HOME, 'settings.json'));
+    if (!cmdOverride && sid && rcUser && rcNameSupported) cmd += rcwatch.rcNameArg(data.loadTitles()[sid] || title, ccname.wantName);
     // 官方安装器把 claude 装到 用户目录\.local\bin 但不加 PATH —— 这里补上(追加在末尾,已经找得到的电脑行为不变)
     // 只在 Win10 上用 node-pty 自带的新版 ConPTY(conpty.dll + OpenConsole.exe),见 lib/conpty.js。
     // Win10 自带的 ConPTY 老旧:Claude Code 输出滚出屏幕的行直接丢掉(xterm 里没有滚动历史,滚轮翻不上去),
@@ -930,11 +972,25 @@ function spawnTermWith(px, projPath, title, sid, cmdOverride) {
     terms.set(id, p);
     // claude:这个标签跑的是不是 Claude 会话(codex / gemini / claude update 之类不参与认会话号、自动改名)
     const isClaude = /^claude(\s|$)/.test(cmd) && !/^claude (update|install)\b/.test(cmd);
-    termMeta.set(id, { projPath, short: title || '', sid: sid || '', title: title || '', buf: '', spawnAt: Date.now(), claude: isClaude });
+    termMeta.set(id, { projPath, short: title || '', sid: sid || '', title: title || '', buf: '', spawnAt: Date.now(), claude: isClaude, rcUser: isClaude && rcUser });
     p.onData(d => {
       if (win && !win.isDestroyed()) win.webContents.send('term:data', { id, data: d });
       const m = termMeta.get(id);
       if (m) { m.buf += d; if (m.buf.length > 80000) m.buf = m.buf.slice(-60000); }   // 手机接入时回放
+      // 远程控制断了 / 要登录 / 连上了:告诉界面,由界面等 Claude 空闲、输入框为空时补敲 /remote-control(见 lib/rcwatch.js)
+      // 只看开了「启动时自动连远程控制」的人(没开的人一点不变)
+      if (m && m.rcUser) {
+        const r = rcwatch.rcScan(m.rcTail, d);
+        m.rcTail = r.tail;
+        // 「另一个 Claude Code 占着」:那个进程还活着 = 别的终端在用,不抢(只提示);已经死了才当断线补
+        const own = termCcPid.get(id);
+        const evs0 = r.events.map(k => k !== 'held' ? k
+          : (rcwatch.otherHolderAlive(path.join(P.CLAUDE_HOME, 'sessions'), m.sid, own && own.pid, rcwatch.pidAlive, m.spawnAt - 1000) ? 'busy' : 'lost'));
+        // 底部状态栏每次重画都会带上 /rc 链接:「连着」只在状态变了时报一次;断了 / 要登录照报(很少见)
+        const evs = evs0.filter(k => k !== 'ok' || m.rcState !== 'ok');
+        for (const k of evs0) m.rcState = k === 'ok' ? 'ok' : 'lost';
+        if (evs.length && win && !win.isDestroyed()) win.webContents.send('cc:rc', { id, events: evs });
+      }
       try { mobile.pushTermData(id, d); } catch {}
     });
     p.onExit(ev => {

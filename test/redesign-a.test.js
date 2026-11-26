@@ -49,7 +49,7 @@ test('技能菜单:最近用过去重、新的排最前、最多 6 个', () => {
 
 test('技能菜单接线:点了只填不发(不带回车),Ctrl+Shift+K 打开,不抢 Ctrl+K', () => {
   assert.match(HTML, /hub\.termInput\(t\.id, '\/' \+ x\.name \+ ' '\);/);
-  assert.doesNotMatch(cut('function skPick(i) {', 'function toggleThemes() {'), /\\r/);
+  assert.doesNotMatch(cut('function skPick(i) {', '// <rc-auto>'), /\\r/);
   assert.match(HTML, /e\.ctrlKey && e\.shiftKey && \(e\.key === 'k' \|\| e\.key === 'K'\)\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); openSkills\(\); return false; \}/);
   assert.doesNotMatch(HTML, /e\.ctrlKey && !e\.shiftKey && \(e\.key === 'k'/);
 });
@@ -113,7 +113,7 @@ test('上下文条在终端工具条里,不在顶栏;顶栏有「⋯」更多菜
   const top = cut('<div class="topbar"', '<div class="ctxmenu" id="ctxmenu">');
   assert.doesNotMatch(top, /id="ctxpill"/);
   assert.match(top, /id="morebtn"/);
-  const bar = cut('<div class="termbar">', '<div id="termHost"></div>');
+  const bar = cut('<div class="termbar">', '<div id="termHost">');
   assert.match(bar, /id="ctxpill"/);
   assert.match(bar, /id="skillbtn"/);
   assert.match(bar, /id="hoBtn"/);

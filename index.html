@@ -984,6 +984,24 @@ body:has(#termWrap.on):not(.railx):not(.zen) #projRail { display:flex; }
 .skf .btn { margin-left:auto; }
 .skk { margin-left:auto; color:var(--tx3); }
 .skf kbd, .skk kbd { font:11px Consolas,monospace; border:1px solid var(--line); border-radius:4px; padding:0 5px; color:var(--tx2); }
+
+/* 网址悬停工具条:网址只显示「浏览器打开 / 谷歌浏览器 / 复制网址」,路径只显示原来那三个 */
+.pathbar [data-a="web"], .pathbar [data-a="chrome"], .pathbar [data-a="copy"] { display:none; }
+.pathbar.url [data-a="web"], .pathbar.url [data-a="chrome"], .pathbar.url [data-a="copy"] { display:inline-block; }
+.pathbar.url [data-a="open"], .pathbar.url [data-a="dir"], .pathbar.url .pbdrag { display:none !important; }
+/* 终端右上角「上次的提问」:半透明,鼠标移上去才完全显示 */
+.lastask { display:none; position:absolute; top:8px; right:24px; z-index:6; width:min(340px, 36%); background:rgba(24,33,37,.82);
+  border:1px solid #33454A; border-radius:9px; padding:6px 11px 7px; color:#D3DDE0; font-size:12px; opacity:.55; transition:opacity .15s; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.lastask.on { display:block; }
+.lastask:hover { opacity:1; }
+.lah { display:flex; align-items:center; gap:10px; font-size:11px; color:#8A9BA0; margin-bottom:4px; }
+.lah b { color:#B7C5C8; font-weight:600; }
+.lah .lago { margin-right:auto; }
+.lah .lab { cursor:pointer; color:#7FD1AE; user-select:none; }
+.lah .lab:hover { color:#A8E6CB; }
+.lat { white-space:pre-wrap; word-break:break-word; line-height:1.5; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+.lastask:hover .lat { -webkit-line-clamp:3; }
+.lat.open { display:block; -webkit-line-clamp:unset; max-height:50vh; overflow-y:auto; user-select:text; }
 </style>
 </head>
 <body>
@@ -1144,7 +1162,7 @@ body:has(#termWrap.on):not(.railx):not(.zen) #projRail { display:flex; }
       </div>
     </div>
   </div>
-  <div id="termHost"></div>
+  <div id="termHost"><div id="lastAsk" class="lastask"></div></div>
 </div>
 
 <div class="drop" id="drop"></div>
@@ -1436,7 +1454,10 @@ function moreMenu(ev) {
     { act: 'theme', icon: 'droplet', label: '换主题', run: () => toggleThemes() },
     { act: 'doc', icon: 'layers', label: '进阶玩法手册', run: () => openDoc() },
     { act: 'pmt', icon: 'book', label: '提示词库', run: () => openPrompts() },
-    { act: 'phone', icon: 'maxsq', label: '手机控制台', run: () => openPhone() }
+    { act: 'phone', icon: 'maxsq', label: '手机控制台', run: () => openPhone() },
+    { sep: true },
+    { act: 'rc', icon: 'bell', label: (rcAuto ? '✓ ' : '') + '远程控制断了自动重连', run: () => toggleRcAuto() },
+    { act: 'idle', icon: 'x', label: '关掉 3 天没动的终端…', run: () => closeIdleTerms(3) }
   ]);
 }
 // <skill-filter>
@@ -1535,6 +1556,128 @@ function skPick(i) {
   store.set('hub_skill_recent', skRemember(store.get('hub_skill_recent', []), x.name));
   closeSkills();
   hubToast('已填入 /' + x.name + ' ,在后面补一句要做什么再回车');
+}
+// <rc-auto>
+// 远程控制断了自动补(只对开了「启动时自动连远程控制」的人,主进程那边已经筛过):
+// 主进程认出「连不回 / 连不上服务器 / 占着它的进程已经不在了」(lib/rcwatch.js),这里再过几道关才敲 /remote-control 总控里的名字:
+//   ① 屏幕上真有这条系统提示(Claude 回答里引用这句话的不算,那种行以 ● 开头)② 这一轮还没看到「连着」
+//   ③ 重新拉一次 Claude 的状态,确认空闲;输入框为空;3 秒内没按过键 ④ 不在做「交接并清空」⑤ 同一个终端 10 分钟最多补一次
+// 人自己在菜单里点的断开、被别的设备接管、/clear 换对话都不补;要登录的只提示。
+// 会话开着时在总控改名,不去点菜单重连(实测方向键按快了会被吞,点歪了会弹二维码),手机上的名字等下次打开 / 重连时更新。
+let rcAuto = store.get('hub_rc_auto', true);
+const rcSleep = ms => new Promise(r => setTimeout(r, ms));
+function rcName(t) { return String((t && t.title) || '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+function rcScreenLines(t) {
+  try {
+    const b = t.term.buffer.active, out = [];
+    for (let y = Math.max(0, b.length - 40); y < b.length; y++) { const l = b.getLine(y); if (l) out.push(l.translateToString(true)); }
+    return out;
+  } catch { return []; }
+}
+const RC_NOTICE = /Couldn'?t\s*reconnect\s*to\s*your\s*Remote\s*Control|could\s*not\s*reach\s*the\s*Remote\s*Control\s*server|Remote\s*Control\s*not\s*started\s*here/i;
+function rcNoticeOnScreen(t) { return rcScreenLines(t).some(l => RC_NOTICE.test(l) && !/^\s*●/.test(l)); }
+function rcIdle(t) {
+  const st = t.sid && ccSess[t.sid] ? ccSess[t.sid].status : '';
+  return (!st || st === 'idle') && ccInputEmpty(t.term) && !t.composing && Date.now() - (t.lastKeyAt || 0) > 3000
+    && !(hoRun && hoRun.id === t.id);
+}
+async function rcFix(t) {
+  if (!rcAuto || !t || t.rcFixing || t.rcOn) return;
+  if (Date.now() - (t.rcFixAt || 0) < 10 * 60e3) return;
+  if (termTabs.some(x => x !== t && x.sid && x.sid === t.sid)) return;
+  t.rcFixing = true;
+  try {
+    await rcSleep(2000);                       // 提示可能分两块到;接老会话时「连着」的状态栏链接可能紧跟着来
+    let ready = false;
+    for (let i = 0; i < 100 && !ready; i++) {  // 最多等 5 分钟
+      if (!termTabs.includes(t) || t.rcOn || !rcAuto) return;
+      if (rcIdle(t)) {
+        try { await refreshCcSess(); } catch {}   // 状态最多 20 秒前的,敲之前现拉一次
+        ready = rcIdle(t) && !t.rcOn;
+      }
+      if (!ready) await rcSleep(3000);
+    }
+    if (!ready || !rcNoticeOnScreen(t)) return;
+    t.rcFixAt = Date.now();
+    const nm = rcName(t);
+    await ccSend(t, '/remote-control' + (nm ? ' ' + nm : ''));
+    // 万一它其实连着(弹出的是菜单),按 Esc 收掉:只在屏幕上看得到菜单时按,菜单开着时 Claude 不在干活,不会被打断
+    await rcSleep(1500);
+    if (rcScreenLines(t).slice(-14).some(l => /Disconnect this session/.test(l))) hub.termInput(t.id, '\x1b');
+  } finally { t.rcFixing = false; }
+}
+function rcEvent(ev) {
+  const t = termTabs.find(x => x.id === ev.id);
+  if (!t) return;
+  for (const k of ev.events || []) {
+    if (k === 'ok') t.rcOn = true;
+    else if (k === 'lost' || k === 'off') t.rcOn = false;
+    else if (k === 'busy') {
+      t.rcOn = false;
+      if (Date.now() - (t.rcBusyWarned || 0) > 30 * 60e3) { t.rcBusyWarned = Date.now(); hubToast('「' + rcName(t) + '」的远程控制在别的终端里开着,这里不抢。要挪过来就在这个会话里打 /remote-control'); }
+    }
+    else if (k === 'login') {
+      t.rcOn = false;
+      if (Date.now() - (t.rcLoginWarned || 0) > 30 * 60e3) { t.rcLoginWarned = Date.now(); hubToast('「' + rcName(t) + '」远程控制断了:Claude 登录过期,在这个会话里打 /login 再 /remote-control'); }
+    }
+  }
+  if ((ev.events || []).includes('lost') && !t.rcOn) rcFix(t);
+}
+function toggleRcAuto() {
+  rcAuto = !rcAuto; store.set('hub_rc_auto', rcAuto);
+  hubToast(rcAuto ? '已开:远程控制断了自动重连' : '已关:远程控制断了不再自动重连');
+}
+// </rc-auto>
+// <last-ask>
+// 终端右上角「上次的提问」(2026-11-25 三月:「每次回答后我找不到原本的问题」)。读当前会话记录末尾最后一条人发的话
+let laKey = '', laOpen = false, laShown = '', laText = '';
+const laHidden = new Set(store.get('hub_la_hidden', []));
+async function refreshLastAsk() {
+  const el = document.getElementById('lastAsk');
+  if (!el || document.hidden) return;
+  const on = document.getElementById('termWrap').classList.contains('on');
+  const t = on ? termTabs.find(x => x.id === activeTerm) : null;
+  const p = t ? projects.find(x => x.path === t.projPath) : null;
+  if (!t || !t.sid || !p || !p.sessSlug) { el.classList.remove('on'); laShown = ''; return; }
+  let r = null;
+  try { r = await hub.lastPrompt(p.sessSlug, t.sid); } catch {}
+  if (!r || !r.text) { el.classList.remove('on'); laShown = ''; return; }
+  const key = t.sid + '|' + r.text.slice(0, 120);   // last-prompt 记录不带时间,按内容认
+  if (laHidden.has(key)) { el.classList.remove('on'); laShown = ''; return; }
+  if (key !== laKey) { laKey = key; laOpen = false; }
+  laText = r.text;
+  const ago = r.at ? rel(r.at) : '';
+  const sig = key + '|' + laOpen + '|' + ago;
+  if (sig !== laShown) {
+    laShown = sig;
+    el.innerHTML = `<div class="lah"><b>上次提问</b><span class="lago">${esc(ago)}</span>`
+      + `<span class="lab" onclick="laToggle()">${laOpen ? '收起' : '展开'}</span><span class="lab" onclick="laCopy()">复制</span>`
+      + `<span class="lab" title="这一条不再显示" onclick="laHide()">×</span></div><div class="lat${laOpen ? ' open' : ''}">${esc(r.text)}</div>`;
+  }
+  el.classList.add('on');
+}
+function laToggle() { laOpen = !laOpen; laShown = ''; refreshLastAsk(); }
+function laCopy() { navigator.clipboard.writeText(laText).then(() => hubToast('已复制上次的提问'), () => hubToast('复制失败')); }
+function laHide() {
+  laHidden.add(laKey); store.set('hub_la_hidden', [...laHidden].slice(-200));
+  laShown = ''; document.getElementById('lastAsk').classList.remove('on');
+}
+setInterval(refreshLastAsk, 5000);
+// </last-ask>
+// 关掉 N 天没动的终端(2026-11-25 三月:「有的项目打开十几个会话,很乱」)。只关终端进程,会话记录不动,
+// 以后在会话列表点「打开」照样接上。按会话记录最后修改时间算;正在跑 / 输入框里有字的不关;先列出来让人确认
+async function closeIdleTerms(days) {
+  const cand = termTabs.filter(t => t.sid && !t.exited);
+  const list = cand.map(t => { const p = projects.find(x => x.path === t.projPath); return p && p.sessSlug ? { slug: p.sessSlug, sid: t.sid } : null; }).filter(Boolean);
+  let mt = {};
+  try { mt = await hub.sessMtimes(list); } catch {}
+  const busy = t => { const st = ccSess[t.sid] && ccSess[t.sid].status; return (st && st !== 'idle') || !ccInputEmpty(t.term); };
+  const idle = cand.filter(t => mt[t.sid] && Date.now() - mt[t.sid] > days * 864e5 && !busy(t));
+  if (!idle.length) { hubToast('没有 ' + days + ' 天没动的终端'); return; }
+  const lines = idle.map(t => '· ' + (t.projShort || '') + ' / ' + (t.title || t.sid.slice(0, 8)) + '(' + Math.floor((Date.now() - mt[t.sid]) / 864e5) + ' 天)').join('\n');
+  if (!confirm('关掉这 ' + idle.length + ' 个终端?会话记录不动,以后点「打开」照样能接上。\n\n' + lines)) return;
+  for (const t of idle) closeTerm(t.id);
+  hubToast('已关掉 ' + idle.length + ' 个终端');
 }
 function toggleThemes() { closeDrop(); document.getElementById('themedrop').classList.toggle('open'); }
 
@@ -3423,8 +3566,8 @@ function termLinkProvider(term) {
             isDir,          // 给上色用(<link-color>):目录染另一种颜色,不用再问一次磁盘
             decorations: { pointerCursor: true, underline: true },
             // 路径停一下会弹小工具条(打开所在文件夹 / 拖到微信),碰 DOM 的部分在标记外的 pathBarShow
-            hover: h.kind === 'path' ? (ev, s) => pathBarShow(ev, s) : undefined,
-            leave: h.kind === 'path' ? () => pathBarHide() : undefined,
+            hover: (h.kind === 'path' || h.kind === 'url') ? (ev, s) => pathBarShow(ev, s) : undefined,
+            leave: (h.kind === 'path' || h.kind === 'url') ? () => pathBarHide() : undefined,
             activate: (ev, s) => {
               ev.preventDefault();
               // 在链接里拖着选几个字,松手时 xterm 照样会调 activate —— 它只比对按下和松开的
@@ -3634,6 +3777,7 @@ function pathBarEl() {
   pbEl = document.createElement('div');
   pbEl.className = 'pathbar';
   pbEl.innerHTML = '<button data-a="open">打开</button><button data-a="dir">打开所在文件夹</button>'
+    + '<button data-a="web">浏览器打开</button><button data-a="chrome">谷歌浏览器</button><button data-a="copy">复制网址</button>'
     + '<span class="pbdrag" draggable="true" title="按住它拖到微信 / QQ 聊天框或文件夹里,松手就发过去">⠿ 拖到微信</span>';
   pbEl.addEventListener('mouseenter', () => { clearTimeout(pbHideT); pbHidePending = false; });
   pbEl.addEventListener('mouseleave', () => { if (!pbDrag) pathBarHide(); });
@@ -3644,7 +3788,14 @@ function pathBarEl() {
     const p = pbPath;
     pathBarHide(true);
     pathBarFocusTerm();
-    if (b.dataset.a === 'open') openTermLink(p);
+    const url = (typeof cleanUrlTail === 'function') ? cleanUrlTail(p) : p;
+    if (b.dataset.a === 'open' || b.dataset.a === 'web') openTermLink(p);
+    else if ((b.dataset.a === 'chrome' || b.dataset.a === 'copy') && !url) hubToast('这个网址是空的');
+    else if (b.dataset.a === 'chrome') {
+      const ok = hub.openChrome ? await hub.openChrome(url).catch(() => false) : false;
+      if (!ok) { openTermLink(p); hubToast('没找到谷歌浏览器,已用默认浏览器打开'); }
+    }
+    else if (b.dataset.a === 'copy') navigator.clipboard.writeText(url).then(() => hubToast('已复制网址'), () => hubToast('复制失败'));
     else {
       const ok = hub.showInFolder ? await hub.showInFolder(p).catch(() => false) : false;
       hubToast(ok ? '已打开所在文件夹:' + (p.split(/[\\/]/).slice(-2, -1)[0] || p) : '路径不存在:' + p.slice(-48));
@@ -3689,10 +3840,22 @@ function pathBarShow(ev, p) {
   pbShowT = setTimeout(async () => {
     pbShowT = null;
     if (!pbOnLink || seq !== pbSeq) return;     // 计时期间鼠标已经离开 / 换到别的路径上了
+    // 网址:不用问磁盘,直接弹「浏览器打开 / 谷歌浏览器 / 复制网址」
+    if (/^https?:\/\//i.test(p)) {
+      const el = pathBarEl();
+      pbPath = p;
+      el.classList.add('url');
+      el.classList.add('on');
+      const w = el.offsetWidth, h = el.offsetHeight;
+      el.style.left = Math.max(8, Math.min(pbX - 20, window.innerWidth - w - 8)) + 'px';
+      el.style.top = (pbY - h - 14 >= 8 ? pbY - h - 14 : pbY + 18) + 'px';
+      return;
+    }
     let r;
     try { r = await resolvePath(p); } catch { return; }
     if (seq !== pbSeq || !pbOnLink || !r || !r.exists) return;
     const el = pathBarEl();
+    el.classList.remove('url');
     pbPath = r.path;
     const canDrag = !!(!r.isDir && hub.dragFile);   // resolvePath 只记了 isDir;是不是普通文件主进程拖之前再核一遍
     el.querySelector('.pbdrag').style.display = canDrag ? '' : 'none';
@@ -4159,6 +4322,7 @@ function activateTerm(id) {
   curSid = t.sid || curSid;
   markSessSel();
   setTimeout(() => { try { t.fit.fit(); } catch {} t.term.focus(); }, 30);
+  refreshLastAsk();
 }
 // 状态点心跳:1.2 秒扫一次,只在状态真变了时才动 class
 function tickDots() {
@@ -5478,6 +5642,7 @@ if (hub.onAgentTask) hub.onAgentTask(task => {
     saveOpenTabs(); renderSessions(); refreshCtx(); refreshCcSess();
   });
   // 主进程挑出来、核过进程的「该自动改名」的会话:这里读终端画面,Claude 的输入框确实是空的才打 /rename(见 <cc-input-empty>)
+  if (hub.onRcEvent) hub.onRcEvent(rcEvent);
   if (hub.onCcTryRename) hub.onCcTryRename((list) => {
     let n = 0;
     for (const it of list || []) {
